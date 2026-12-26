@@ -1,0 +1,29 @@
+#!/bin/bash
+# Exercise the extracted package as a normal user, without changing the system.
+set -euo pipefail
+cd "$1"
+sha256sum -c SHA256SUMS
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+dpkg-deb -x ./*.deb "$work/pkg"
+export HOME="$work/test home"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_CACHE_HOME="$HOME/.cache"
+mkdir -p "$HOME"
+tool="$work/pkg/usr/bin/maliit-fcitx5"
+"$tool" install
+test -x "$HOME/.local/libexec/tablet-maliit-fcitx5/launch"
+"$work/pkg/usr/bin/maliit-fcitx5-share-pinyin" --help >/dev/null
+"$tool" upgrade
+"$tool" uninstall
+test ! -e "$HOME/.local/libexec/tablet-maliit-fcitx5"
+python3 - <<'PY'
+import glob, tarfile, zipfile
+with tarfile.open(glob.glob('*.tar.gz')[0]) as tar, zipfile.ZipFile(glob.glob('*.zip')[0]) as zipped:
+    files = {f.name for f in tar if f.isfile()}
+    assert files == {f.filename for f in zipped.infolist() if not f.is_dir()}
+    for name in files:
+        assert tar.extractfile(name).read() == zipped.read(name)
+    print('Both source archives match across', len(files), 'files')
+PY

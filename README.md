@@ -1,10 +1,30 @@
 # Maliit with Fcitx5
 
-Type English, Simplified Chinese and Japanese on the Maliit touch keyboard in KDE Plasma Wayland. Pinyin candidates and Mozc kana controls appear above the keys. The focused application receives text through Maliit.
+[![Pages](https://github.com/DickyChant/maliit-fcitx5/actions/workflows/pages.yml/badge.svg)](https://dickychant.github.io/maliit-fcitx5/)
+[![Release build](https://github.com/DickyChant/maliit-fcitx5/actions/workflows/release.yml/badge.svg)](https://github.com/DickyChant/maliit-fcitx5/actions/workflows/release.yml)
+[![Preview 0.1.0](https://img.shields.io/badge/preview-v0.1.0-215ece)](CHANGELOG.md)
+[![Tested on Debian 13 arm64](https://img.shields.io/badge/Debian_13-arm64-a80030)](#verification)
+[![Plasma 6 Wayland](https://img.shields.io/badge/Plasma_6-Wayland-176d98)](#install-for-your-user)
+[![License GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-40516a)](LICENSE)
+
+Use Fcitx5 input methods on the Maliit touch keyboard in KDE Plasma Wayland. Switch languages, select candidates and convert kana above the keys. The keyboard follows your saved Fcitx5 group.
+
+[Project page](https://dickychant.github.io/maliit-fcitx5/) · [User guide](https://dickychant.github.io/maliit-fcitx5/guide.html) · [Releases](https://github.com/DickyChant/maliit-fcitx5/releases)
 
 **Experimental preview** for Debian 13 with Plasma 6. Tested on arm64 with Maliit Keyboard 2.3.1, Maliit Framework 2.3.0, Qt 5.15, Fcitx5 5.1.12 and KWin 6.3.6. Other layouts, package versions and compositors may need changes.
 
 ![Pinyin suggestions for nihao in a Qt field](screenshots/pinyin.png)
+
+## Input methods
+
+**EN** always uses Maliit's English QWERTY layout. The next two shortcuts follow the first available conversion engines in your last saved Fcitx5 group. Tap **…** between words to see all available engines. The picker lists enabled methods first, followed by additional installed engines. Selecting an extra method temporarily gives it a shortcut.
+
+![Input method picker](screenshots/methods.png)
+
+- To change the shortcuts, reorder your desktop group in Fcitx5 and save. The bridge checks the saved profile about every two seconds. It never writes to the desktop group.
+- Restart the keyboard after installing or removing engine packages, changing add-on settings or adding custom tables. Select a different virtual keyboard and switch back.
+- The picker uses Fcitx5's reported conversion methods, including user-installed definitions and main table dictionaries. It skips hardware keyboard layouts. The keyboard does not mirror desktop engine settings or the currently selected desktop engine. Some engines require features unavailable in the private session.
+- If you have no saved group, use **…** to choose an installed method. English remains available if no engine loads.
 
 ## Choose a size
 
@@ -32,24 +52,41 @@ Use the kana buttons **before committing** the word. They send Mozc's F6 and F7 
 
 ## Install for your user
 
-Start from a Plasma Wayland session. Note your current virtual keyboard so you can restore it. On Debian 13, install the dependencies, then run the installer as your regular user.
+Start from Plasma Wayland and note your current virtual keyboard. Choose one installation method. Run the per-user step without sudo.
+
+### Debian 13 arm64 package
+
+If you have the preview package, verify it against the release checksums and run the following commands.
+
+```sh
+sudo apt install ./maliit-fcitx5_0.1.0_arm64.deb
+maliit-fcitx5 install
+```
+
+For other commands below, use `maliit-fcitx5` in place of `./manage` and `maliit-fcitx5-share-pinyin` in place of `./share-pinyin`.
+
+### From source
 
 ```sh
 sudo apt install git g++ qtbase5-dev qtbase5-dev-tools qtdeclarative5-dev qtwayland5 \
-  maliit-framework-dev maliit-keyboard fcitx5 fcitx5-pinyin fcitx5-mozc \
+  maliit-framework-dev maliit-keyboard fcitx5 \
   python3-dbus python3-gi dbus-daemon desktop-file-utils libkf6config-bin fonts-noto-cjk
 git clone https://github.com/DickyChant/maliit-fcitx5.git
 cd maliit-fcitx5
 ./manage install
 ```
 
+### Activate
+
+Install the input methods you want. For the examples and tests use `sudo apt install fcitx5-pinyin fcitx5-mozc fcitx5-table`. Configure them in desktop Fcitx5.
+
 Open **System Settings → Keyboard → Virtual Keyboard**, choose **Maliit with Fcitx5** and apply. Enable the virtual keyboard in Plasma if it is disabled. KWin can run one Wayland input method at a time. Select **Fcitx 5** again for your usual desktop input method. This project leaves hardware detection and automatic switching to Plasma or your own scripts. No particular detachable keyboard, privileged input helper or background switching service is required.
 
-The installer builds a Qt 5 extension and a local view from the installed Maliit QML. It writes to `~/.local/libexec/tablet-maliit-fcitx5` and registers `tablet-maliit-fcitx5.desktop` under your XDG data directory. It leaves system files and your KWin settings alone. An incompatible QML template stops the build.
+The installer uses a Qt 5 extension and builds a local view from the installed Maliit QML. It writes to `~/.local/libexec/tablet-maliit-fcitx5` and registers `tablet-maliit-fcitx5.desktop` under your XDG data directory. It leaves system files and your KWin settings alone. An incompatible QML template stops the build.
 
 ### Update or remove
 
-Select another virtual keyboard first. After a Maliit package change, rebuild the overlay with `git pull --ff-only` and `./manage upgrade`. Run `./manage uninstall` to remove the launcher, extension and desktop entry. These commands check the installed file manifest and refuse to replace unmanaged or modified installations. The learning profile is retained. If you enabled shared dictionaries, run `./share-pinyin remove` to remove their links and snapshots.
+Select another virtual keyboard first. For a source installation, use `git pull --ff-only` and `./manage upgrade`. For the Debian package, run `maliit-fcitx5 upgrade` after updating the package and `maliit-fcitx5 uninstall` before removing it. Run `./manage uninstall` to remove the launcher, extension and desktop entry. These commands check the installed file manifest and refuse to replace unmanaged or modified installations. The learning profile is retained. If you enabled shared dictionaries, run `./share-pinyin remove` to remove their links and snapshots.
 
 ## Optional Pinyin dictionaries
 
@@ -80,8 +117,9 @@ sudo apt install libime-bin xvfb xauth python3-xlib python3-pyqt6 qt6-wayland
 ./build out
 /usr/bin/python3 -I test_install.py
 /usr/bin/python3 -I test_dictionary.py
+/usr/bin/python3 -m unittest -v test_methods
 ./test-session out
-PORTRAIT=1 ./test-session out
+PORTRAIT=1 TEST_TABLE=1 ./test-session out
 # Optional, select the installed apps to check
 TEST_APPS="kitty dolphin firefox brave" ./test-session out
 ```
@@ -89,12 +127,17 @@ TEST_APPS="kitty dolphin firefox brave" ./test-session out
 | Check | Observed in nested KWin |
 | --- | --- |
 | Both orientations | Large and compact layouts, persistent size across restart, switching back to large |
+| Method discovery | Open the picker, select Mozc, save a new group order and commit 人 with Wubi |
 | Qt 6 text fields | Candidate tap, Backspace, 你好カナかな, English, password bypass, Ctrl+C/B and return to desktop Fcitx5 |
 | Firefox ESR and Brave | 你好カナ in an HTML textarea and literal ASCII in a password field |
 | Kitty | 你好 and raw control bytes for Ctrl+C/B, Esc, Tab and the four arrows |
 | Dolphin | 你好 in the location bar, checked visually in `dolphin-commit.png` |
 
 For a hardware check, tap a blank document, try the three languages, rotate the tablet, and check panel visibility after attaching a physical keyboard. The automated suite cannot establish touch latency, rotation or individual devices' docking behavior.
+
+## Project maintenance
+
+GitHub Actions builds [the documentation](docs/) from `main`. Run `python3 docs/build.py out-site` to preview the site in a new directory. The [release instructions](packaging/README.md) cover package builds, verification and release drafts.
 
 ## Related work and license
 

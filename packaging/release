@@ -1,0 +1,66 @@
+#!/bin/bash
+# Build only from a committed source tree. No root or network access required.
+set -euo pipefail
+umask 022
+cd "$(dirname "$(realpath "$0")")/.."
+commit=$(git rev-parse --verify "${1:-HEAD}^{commit}")
+export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$commit")
+export TZ=UTC
+version=$(git show "$commit:VERSION")
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+arch=$(dpkg --print-architecture)
+multiarch=$(dpkg-architecture -qDEB_HOST_MULTIARCH)
+[[ $(g++ -print-multiarch) == "$multiarch" ]]
+name=maliit-fcitx5
+prefix=$name-$version
+dest=$(realpath -m "${2:-out/releases/v$version}")
+mkdir -p "$dest"
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+
+git archive --prefix="$prefix/" --format=tar "$commit" | gzip -n -9 > "$dest/$prefix.tar.gz"
+git archive --prefix="$prefix/" --format=zip -9 "$commit" > "$dest/$prefix.zip"
+tar xzf "$dest/$prefix.tar.gz" -C "$work"
+src=$work/$prefix
+"$src/build" "$work/build"
+root=$work/package
+lib=$root/usr/lib/$name
+doc=$root/usr/share/doc/$name
+mkdir -p "$root/DEBIAN" "$root/usr/bin" "$lib" "$doc"
+install -m755 "$src"/{manage,assemble,launch,share-pinyin} "$lib/"
+install -m644 "$src"/{desktop.in,backend.py,overlay.py,*.qml} "$lib/"
+install -m644 "$work/build/build/libtabletfcitx.so" "$lib/"
+# Use the shipped plugin while adapting the actual system QML as a regular user.
+cat > "$lib/build" <<'WRAPPER'
+#!/bin/bash
+set -eu
+here=$(dirname "$(realpath "$0")")
+exec "$here/assemble" "$1" "@ARCH@" "$here/libtabletfcitx.so"
+WRAPPER
+sed -i "s/@ARCH@/$multiarch/" "$lib/build"
+chmod 755 "$lib/build"
+ln -s "../lib/$name/manage" "$root/usr/bin/$name"
+ln -s "../lib/$name/share-pinyin" "$root/usr/bin/$name-share-pinyin"
+install -m644 "$src/LICENSE" "$doc/copyright"
+install -m644 "$src"/{README.md,CHANGELOG.md} "$doc/"
+printf 'Source commit %s\n' "$commit" > "$doc/source"
+cat > "$root/DEBIAN/control" <<EOF
+Package: $name
+Version: $version
+Architecture: $arch
+Maintainer: DickyChant <27121913+DickyChant@users.noreply.github.com>
+Section: utils
+Priority: optional
+Homepage: https://dickychant.github.io/maliit-fcitx5/
+Depends: bash, python3, python3-dbus, python3-gi, dbus-daemon, desktop-file-utils, libkf6config-bin, maliit-keyboard (>= 2.3.1), libmaliit-plugins2, qtwayland5, libqt5qml5, libqt5core5t64, libqt5gui5t64, fcitx5, fcitx5-modules
+Recommends: fonts-noto-cjk
+Suggests: fcitx5-pinyin, fcitx5-mozc, fcitx5-table, libime-bin
+Description: Fcitx5 conversion engines for the Maliit touch keyboard
+ Adds an input method picker, candidate row and kana conversion buttons
+ for Plasma Wayland. Run maliit-fcitx5 install as your desktop user.
+EOF
+deb=${name}_${version}_${arch}.deb
+dpkg-deb --root-owner-group --build "$root" "$dest/$deb"
+cp "$src/CHANGELOG.md" "$dest/RELEASE.md"
+(cd "$dest" && sha256sum "$prefix.tar.gz" "$prefix.zip" "$deb" RELEASE.md > SHA256SUMS && sha256sum -c SHA256SUMS)
+printf 'Built %s at %s in %s\n' "$version" "$commit" "$dest"

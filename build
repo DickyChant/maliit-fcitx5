@@ -11,28 +11,11 @@ for file in "$base/qml/Keyboard.qml" "$inc/maliit-2/maliit/plugins/abstractinput
             "$sys/usr/lib/qt5/bin/moc" "$qt/QtQml/QQmlEngine"; do
     [[ -f "$file" ]] || { echo "Missing $file (see Debian dependencies in README.md)" >&2; exit 1; }
 done
-dest=$out/overlay$base
-mkdir -p "$dest/qml/TabletFcitx" "$out/build"
+mkdir -p "$out/build"
 cd "$out/build"
 args=(-I"$inc/maliit-2" -I"$qt" -I"$qt/QtCore" -I"$qt/QtGui" -I"$qt/QtQml" -I.)
 "$sys/usr/lib/qt5/bin/moc" "${args[@]}" "$src/bridge.cpp" -o bridge.moc
 g++ -std=c++17 -O2 -shared -fPIC -Wl,-z,defs "${args[@]}" "$src/bridge.cpp" \
     -l:libmaliit-plugins.so.2 -l:libQt5Qml.so.5 -l:libQt5Gui.so.5 -l:libQt5Core.so.5 \
-    -o "$dest/qml/TabletFcitx/libtabletfcitx.so"
-printf 'module TabletFcitx\nplugin tabletfcitx\n' > "$dest/qml/TabletFcitx/qmldir"
-ln -sfn "$base/languages" "$dest/languages"
-for item in languages ActionsToolbar.qml FloatingActions.qml KeyboardContainer.qml; do
-    ln -sfn "$base/qml/$item" "$dest/qml/$item"
-done
-test ! -L "$dest/qml/keys"
-mkdir -p "$dest/qml/keys"
-for item in "$base/qml/keys/"*; do
-    case ${item##*/} in
-        CharKey.qml|SpaceKey.qml) continue ;;
-        *) ln -sfn "$item" "$dest/qml/keys/" ;;
-    esac
-done
-/usr/bin/python3 -I "$src/overlay.py" "$base/qml/Keyboard.qml" "$dest/qml/Keyboard.qml"
-install -m644 "$src/WordRibbon.qml" "$src/RibbonButton.qml" "$dest/qml/"
-install -m644 "$src/backend.py" "$src/profile" "$out/"
-install -m755 "$src/launch" "$out/"
+    -o libtabletfcitx.so
+exec "$src/assemble" "$out" "$arch" "$out/build/libtabletfcitx.so"

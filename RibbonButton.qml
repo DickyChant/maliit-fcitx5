@@ -16,6 +16,7 @@ Button {
     contentItem: Text {
         text: control.text
         textFormat: Text.PlainText
+        elide: Text.ElideRight
         font.family: control.emoji ? "Noto Color Emoji" : "Noto Sans"
         renderType: control.emoji ? Text.NativeRendering : Text.QtRendering
         font.pixelSize: control.pointPixels

@@ -30,7 +30,7 @@ print(runpy.run_path(sys.argv[1])['desktop'](sys.argv[2]), end='')
 PYTHON
 printf '[Wayland]\nVirtualKeyboardEnabled=true\nInputMethod=/usr/share/applications/org.fcitx.Fcitx5.desktop\n[Input]\nTabletMode=on\n' > "$work/.config/kwinrc"
 cd "$work"
-env -i VIEW_WIDTH="$width" VIEW_HEIGHT="$height" TEST_APPS="${TEST_APPS:-}" PATH="$PATH" PYTHONPATH="${PYTHONPATH:-}" HOME="$work" USER="$(id -un)" \
+env -i TEST_TABLE="${TEST_TABLE:-}" VIEW_WIDTH="$width" VIEW_HEIGHT="$height" TEST_APPS="${TEST_APPS:-}" PATH="$PATH" PYTHONPATH="${PYTHONPATH:-}" HOME="$work" USER="$(id -un)" \
     XDG_RUNTIME_DIR="$work" XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE LANG=C.UTF-8 \
     KWIN_IM_SHOW_ALWAYS=1 LIBGL_ALWAYS_SOFTWARE=1 timeout 300 xvfb-run -a -s "-screen 0 ${width}x${height}x24" \
     "$src/test-session" --nested > "$work/kwin.log" 2>&1 || tail -10 "$work/kwin.log"

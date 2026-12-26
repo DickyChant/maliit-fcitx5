@@ -1,0 +1,26 @@
+#!/bin/bash
+# Both the source and Debian installers adapt the user's installed QML.
+set -eu
+src=$(dirname "$(realpath "$0")")
+out=$(realpath -m "$1")
+base=/usr/lib/$2/maliit/keyboard2
+dest=$out/overlay$base
+mkdir -p "$dest/qml/TabletFcitx"
+install -m755 "$3" "$dest/qml/TabletFcitx/libtabletfcitx.so"
+printf 'module TabletFcitx\nplugin tabletfcitx\n' > "$dest/qml/TabletFcitx/qmldir"
+ln -sfn "$base/languages" "$dest/languages"
+for item in languages ActionsToolbar.qml FloatingActions.qml KeyboardContainer.qml; do
+    ln -sfn "$base/qml/$item" "$dest/qml/$item"
+done
+test ! -L "$dest/qml/keys"
+mkdir -p "$dest/qml/keys"
+for item in "$base/qml/keys/"*; do
+    case ${item##*/} in
+        CharKey.qml|SpaceKey.qml) continue ;;
+        *) ln -sfn "$item" "$dest/qml/keys/" ;;
+    esac
+done
+/usr/bin/python3 -I "$src/overlay.py" "$base/qml/Keyboard.qml" "$dest/qml/Keyboard.qml"
+install -m644 "$src/WordRibbon.qml" "$src/RibbonButton.qml" "$src/MethodPicker.qml" "$dest/qml/"
+install -m644 "$src/backend.py" "$out/"
+install -m755 "$src/launch" "$out/"

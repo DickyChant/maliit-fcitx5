@@ -59,8 +59,7 @@ def install(upgrade):
         require(not any(os.path.lexists(p) for p in (ROOT, ENTRY)),
                 'Already installed or path occupied. Use upgrade for a managed installation.')
     text = desktop(ROOT / 'launch')
-    for path in ('/usr/bin/maliit-keyboard', '/usr/bin/fcitx5', '/usr/bin/dbus-run-session',
-                 '/usr/share/fcitx5/inputmethod/mozc.conf', '/usr/share/fcitx5/inputmethod/pinyin.conf'):
+    for path in ('/usr/bin/maliit-keyboard', '/usr/bin/fcitx5', '/usr/bin/dbus-run-session'):
         require(Path(path).is_file(), 'Missing ' + path)
     subprocess.run(['/usr/bin/python3', '-I', '-c', 'import dbus; from gi.repository import GLib'],
                    check=True)
@@ -74,7 +73,8 @@ def install(upgrade):
         entry.write_text(text)
         subprocess.run(['desktop-file-validate', entry], check=True)
         subprocess.run([SOURCE / 'build', new], check=True)
-        shutil.rmtree(new / 'build')
+        if (new / 'build').is_dir():
+            shutil.rmtree(new / 'build')
         (new / MANIFEST).write_text(json.dumps(inventory(new, entry), sort_keys=True))
         if upgrade:
             ROOT.rename(old)

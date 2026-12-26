@@ -36,8 +36,11 @@ class FcitxBridge : public QObject {
         while (worker.canReadLine()) {
             const auto msg = QJsonDocument::fromJson(worker.readLine()).object();
             if (msg["ready"].toBool()) {
-                ready = true;
-                emit available(true);
+                emit methodsChanged(msg["methods"].toVariant().toList());
+                if (!ready) {
+                    ready = true;
+                    emit available(true);
+                }
                 continue;
             }
             if (!host || msg["g"].toInt(-1) != generation || !allowed()) continue;
@@ -150,6 +153,7 @@ public:
 signals:
     void panel(QVariantMap data);
     void available(bool value);
+    void methodsChanged(QVariantList entries);
 };
 
 class BridgePlugin : public QQmlExtensionPlugin {

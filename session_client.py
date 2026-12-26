@@ -159,6 +159,26 @@ click(width - 565, compact_bar, 800)
 typeword('z')
 assert field.text().endswith('test你好az'), field.text()
 print('Compact, restart and larger size passed', width, height)
+click(201, bar)
+snap('methods')
+# Select Mozc from the actual picker and confirm that the choice takes effect.
+columns = (width - 16) // 242
+click(round(width * 1.5 / columns), bar + 100, 800)
+typeword('kana')
+click(width - 46, bar, 500)
+click(width - 75, height - 40, 600)
+assert field.text().endswith('azカナ'), field.text()
+click(36, bar)
+if os.getenv('TEST_TABLE'):
+    # Simulate a saved profile change while the keyboard stays open.
+    profile = home / '.config/fcitx5/profile'
+    profile.write_text(profile.read_text().replace('Name=pinyin', 'Name=wbx'))
+    wait(3400)
+    click(90, bar, 800)
+    typeword('w')
+    click(width // 2, height - 30, 600)
+    assert field.text().endswith('カナ人'), field.text()
+    print('Live profile change and Wubi passed')
 switch('/usr/share/applications/org.fcitx.Fcitx5.desktop', True)
 assert not dbus.Interface(bus.get_object('org.kde.KWin', '/VirtualKeyboard'),
                           'org.freedesktop.DBus.Properties').Get('org.kde.kwin.VirtualKeyboard', 'visible')

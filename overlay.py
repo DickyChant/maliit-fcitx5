@@ -23,6 +23,7 @@ adapt('Keyboard.qml', [
     ('property bool wordribbon_visible: WordEngine.enabled', 'property bool wordribbon_visible: true'),
     ('height: visible ? keypad.keyHeight * 0.5 : 0', 'height: visible ? (compact ? 48 : 54) : 0'),
     ('function onKeyboardReset() {', 'function onKeyboardReset() {\n                resetComposition()'),
+    ('} // keyboardComp', 'MethodPicker { anchors.fill: parent; z: 10; visible: choosing }\n                } // keyboardComp'),
     ('id: keyboardSurface', 'id: keyboardSurface\n                background: Rectangle { color: surface.deck }'),
     ('height: fullScreenItem.height * (fullScreenItem.landscape ? Device.keyboardHeightLandscape\n'
      '                                                                  : Device.keyboardHeightPortrait)',
@@ -33,7 +34,7 @@ adapt('Keyboard.qml', [
 
 adapt('keys/SpaceKey.qml', [
     ('Languages.languageIdToName(Keyboard.activeLanguage)',
-     'fullScreenItem.method === "mozc" ? "日本語" : fullScreenItem.method === "pinyin" ? "拼音" : "English"'),
+     'fullScreenItem.method === "mozc" ? "日本語" : fullScreenItem.currentMethod.space'),
     ('opacity: spaceKey.currentlyPressed ? 0.0 : 0.25', 'visible: false'),
     ('font.weight: Font.Light', 'font.weight: Font.Medium'),
     ('opacity: 0.6', 'color: spaceKey.currentlyPressed ? "white" : surface.hint'),

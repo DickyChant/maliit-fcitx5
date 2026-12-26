@@ -17,7 +17,7 @@ Rectangle {
         anchors.rightMargin: 6
         spacing: 4
         Item {
-            Layout.preferredWidth: 3 * ribbon.tabWidth + 8
+            Layout.preferredWidth: tabs.length * (ribbon.tabWidth + 2) + 2
             Layout.fillHeight: true
             Rectangle {
                 anchors.fill: parent
@@ -31,21 +31,32 @@ Rectangle {
                 height: parent.height
                 spacing: 2
                 Repeater {
-                    model: ["EN", "拼", "あ"]
+                    model: tabs
                     RibbonButton {
-                        property string value: ["keyboard-us", "pinyin", "mozc"][index]
+                        property string value: modelData.id
                         width: ribbon.tabWidth
                         height: parent.height
-                        text: modelData
-                        pointPixels: 19
-                        Accessible.name: ["English", "拼音", "日本語"][index]
+                        text: modelData.label
+                        pointPixels: text.length > 2 ? 14 : 19
+                        Accessible.name: modelData.name
                         active: method === value
                         subtle: true
                         enabled: index === 0 || (backendReady && textLayout)
-                        onClicked: if (!active) selectMethod(value)
+                        onClicked: if (!active || choosing) selectMethod(value)
                     }
                 }
             }
+        }
+        RibbonButton {
+            visible: !ribbon.composing && engines.length > 0
+            enabled: backendReady && textLayout
+            text: choosing ? "×" : "…"
+            Accessible.name: choosing ? "Close input methods" : "All input methods"
+            Layout.preferredWidth: 44
+            Layout.fillHeight: true
+            pointPixels: 24
+            active: choosing
+            onClicked: choosing = !choosing
         }
         RibbonButton {
             text: "‹"

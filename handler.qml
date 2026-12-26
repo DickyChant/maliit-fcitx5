@@ -17,6 +17,22 @@ property variant event_handler: dispatcher
     }
     property bool backendReady: false
     property string method: "keyboard-us"
+    readonly property var nativeMethod: ({"id":"keyboard-us", "label":"EN", "name":"English", "space":"English"})
+    property var engines: []
+    property bool choosing: false
+    readonly property var currentMethod: engines.find(function(item) {
+        return item.id === method
+    }) || nativeMethod
+    readonly property var tabs: {
+        var visible = [nativeMethod]
+        for (var i = 0; i < engines.length && visible.length < 3; ++i)
+            if (engines[i].enabled) visible.push(engines[i])
+        if (method !== "keyboard-us" && !visible.some(function(item) { return item.id === method })) {
+            if (visible.length === 3) visible.pop()
+            visible.push(currentMethod)
+        }
+        return visible
+    }
     property var suggestions: ({})
     // Maliit maps terminals to CustomContentType. Hidden fields are checked
     // on each key and reply in the bridge, independently of this layout hint.
@@ -24,6 +40,7 @@ property variant event_handler: dispatcher
     property bool useEngine: backendReady && method !== "keyboard-us" && textLayout
 
     function resetComposition() {
+        choosing = false
         repeatDelete.stop()
         // The initial show can precede the client's content hints. Check the
         // current hint again on every key and every reply in the bridge.
@@ -44,9 +61,17 @@ property variant event_handler: dispatcher
     FcitxBridge {
         id: bridge
         Component.onCompleted: start(Keyboard)
+        onMethodsChanged: {
+            engines = entries
+            if (method !== "keyboard-us" && currentMethod.id !== method)
+                selectMethod("keyboard-us")
+        }
         onAvailable: {
             backendReady = value
-            if (!value) method = "keyboard-us"
+            if (!value) {
+                method = "keyboard-us"
+                engines = []
+            }
             resetComposition()
         }
         onPanel: suggestions = data

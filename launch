@@ -3,14 +3,12 @@ set -eu
 root=$(dirname "$(readlink -f "$0")")
 export KEYBOARD_PREFIX_PATH="$root/overlay"
 export MALIIT_FCITX_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/tablet-maliit-fcitx5"
+export MALIIT_FCITX_DESKTOP_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5"
 export XDG_CONFIG_HOME="$MALIIT_FCITX_HOME/keyboard"
 export GSETTINGS_BACKEND=keyfile
 export QT_LOGGING_RULES="*.debug=false"
 umask 077
 mkdir -p "$MALIIT_FCITX_HOME/.config/fcitx5" "$XDG_CONFIG_HOME/glib-2.0/settings"
-if [ ! -e "$MALIIT_FCITX_HOME/.config/fcitx5/profile" ]; then
-    cp "$root/profile" "$MALIIT_FCITX_HOME/.config/fcitx5/profile"
-fi
 cat > "$XDG_CONFIG_HOME/glib-2.0/settings/keyfile" <<'EOF'
 [org/maliit/keyboard/maliit]
 active-language='en'
