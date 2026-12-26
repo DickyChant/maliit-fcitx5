@@ -2,7 +2,7 @@
 
 [![Pages](https://github.com/DickyChant/maliit-fcitx5/actions/workflows/pages.yml/badge.svg)](https://dickychant.github.io/maliit-fcitx5/)
 [![Release build](https://github.com/DickyChant/maliit-fcitx5/actions/workflows/release.yml/badge.svg)](https://github.com/DickyChant/maliit-fcitx5/actions/workflows/release.yml)
-[![Preview 0.1.0](https://img.shields.io/badge/preview-v0.1.0-215ece)](CHANGELOG.md)
+[![Preview 0.1.0](https://img.shields.io/badge/preview-v0.1.0-215ece)](https://github.com/DickyChant/maliit-fcitx5/releases/tag/v0.1.0)
 [![Tested on Debian 13 arm64](https://img.shields.io/badge/Debian_13-arm64-a80030)](#verification)
 [![Plasma 6 Wayland](https://img.shields.io/badge/Plasma_6-Wayland-176d98)](#install-for-your-user)
 [![License GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-40516a)](LICENSE)
@@ -17,7 +17,7 @@ Use Fcitx5 input methods on the Maliit on-screen keyboard in KDE Plasma Wayland.
 
 **Experimental preview** tested on Debian 13 arm64 with Plasma 6, Maliit Keyboard 2.3.1 and Fcitx5 5.1.12. Other package versions and compositors may need changes.
 
-1. Follow the [source build instructions and dependencies](docs/guide.md#from-source) or [Debian package instructions](docs/guide.md#from-a-debian-package). Run the per-user installer without `sudo`.
+1. [Download the Debian 13 package for amd64 or arm64](https://github.com/DickyChant/maliit-fcitx5/releases/tag/v0.1.0) and follow the [installation steps](docs/guide.md#from-a-debian-package), or [build from source](docs/guide.md#from-source). Run the per-user installer without `sudo`.
 2. Install the Fcitx5 engines you want. For example, `fcitx5-pinyin` and `fcitx5-mozc` provide Chinese Pinyin and Japanese input on Debian.
 3. Open **System Settings → Keyboard → Virtual Keyboard**, select **Maliit with Fcitx5** and apply. Tap a text field with a finger.
 
@@ -49,7 +49,7 @@ The [development guide](docs/development.md) covers compatibility, local storage
 
 ## Project maintenance
 
-Edit [the Markdown pages](docs/) and put screenshots in [docs/screenshots/](docs/screenshots/). [Preview the site with Zensical](docs/development.md#documentation). GitHub Actions builds and publishes GitHub Pages from `main`. The [release instructions](packaging/README.md) cover package builds, verification and release drafts.
+Edit [the Markdown pages](docs/) and put screenshots in [docs/screenshots/](docs/screenshots/). [Preview the site with Zensical](docs/development.md#documentation). GitHub Actions builds and publishes GitHub Pages from `main`. The [release instructions](packaging/README.md) cover package builds, verification and publishing.
 
 ## Related work and license
 

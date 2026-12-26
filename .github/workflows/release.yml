@@ -1,9 +1,9 @@
-name: Prepare preview release
+name: Preview release
 
 on:
   push:
     branches: [main]
-    paths: [VERSION]
+    paths: [VERSION, packaging/PUBLISH]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,14 @@ concurrency:
 jobs:
   package:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04-arm
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - arch: amd64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     container: debian:13
     steps:
       - name: Install Debian build and test dependencies
@@ -36,13 +43,14 @@ jobs:
           python3 -m unittest -v test_install test_methods test_dictionary
           ./packaging/release "$GITHUB_SHA" artifacts
           ./packaging/test-package artifacts
-          cp VERSION artifacts/
+          test "$(dpkg --print-architecture)" = "${{ matrix.arch }}"
+          cp VERSION packaging/PUBLISH artifacts/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: preview
+          name: preview-${{ matrix.arch }}
           path: artifacts/
           if-no-files-found: error
-  draft:
+  release:
     needs: package
     runs-on: ubuntu-latest
     permissions:
@@ -50,15 +58,52 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: preview
-      - name: Prepare a draft for review
+          pattern: preview-*
+      - name: Verify packages and combine checksums
+        run: |
+          for arch in amd64 arm64; do
+            (cd "preview-$arch" && sha256sum -c SHA256SUMS)
+          done
+          cmp preview-amd64/VERSION preview-arm64/VERSION
+          cmp preview-amd64/RELEASE.md preview-arm64/RELEASE.md
+          mkdir dist
+          cp preview-amd64/*_amd64.deb preview-arm64/*_arm64.deb dist/
+          cp preview-arm64/{*.tar.gz,*.zip,RELEASE.md} dist/
+          cd dist
+          sha256sum ./*.deb ./*.tar.gz ./*.zip RELEASE.md > SHA256SUMS
+      - name: Refresh the draft and publish only the requested version
+        working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          version=$(cat VERSION)
+          version=$(cat ../preview-arm64/VERSION)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          sha256sum -c SHA256SUMS
-          gh release create "v$version" --draft --prerelease --target "$GITHUB_SHA" \
-            --title "Maliit with Fcitx5 v$version" --notes-file RELEASE.md \
-            ./*.deb ./*.tar.gz ./*.zip RELEASE.md SHA256SUMS
+          tag="v$version"
+          title="Maliit with Fcitx5 $tag"
+          assets=(./*.deb ./*.tar.gz ./*.zip RELEASE.md SHA256SUMS)
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag")
+          jq -e --arg ref "refs/tags/$tag" 'all(.[]; .ref != $ref)' <<< "$refs"
+          releases=$(gh release list --limit 100 --json tagName,isDraft)
+          draft=$(jq -r --arg tag "$tag" '.[] | select(.tagName == $tag) | .isDraft' <<< "$releases")
+          case "$draft" in
+            true)
+              gh release upload "$tag" --clobber "${assets[@]}"
+              gh release edit "$tag" --draft --prerelease --target "$GITHUB_SHA" \
+                --title "$title" --notes-file RELEASE.md
+              ;;
+            "")
+              gh release create "$tag" --draft --prerelease --target "$GITHUB_SHA" \
+                --title "$title" --notes-file RELEASE.md "${assets[@]}"
+              ;;
+            *)
+              echo "Refusing to modify an existing published or ambiguous release for $tag" >&2
+              exit 1
+              ;;
+          esac
+          if [[ "$GITHUB_EVENT_NAME" == push && "$(cat ../preview-arm64/PUBLISH)" == "$version" ]]; then
+            gh release download "$tag" --dir verify
+            diff <(printf '%s\n' "${assets[@]##*/}" | sort) <(ls -1 verify | sort)
+            (cd verify && sha256sum -c ../SHA256SUMS && cmp SHA256SUMS ../SHA256SUMS)
+            gh release edit "$tag" --draft=false --prerelease --target "$GITHUB_SHA"
+          fi

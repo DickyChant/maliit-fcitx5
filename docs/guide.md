@@ -26,14 +26,21 @@ cd maliit-fcitx5
 
 ### From a Debian package
 
-If you have the arm64 preview package, download `SHA256SUMS` from the same [release](https://github.com/DickyChant/maliit-fcitx5/releases). In the download directory, check that the package reports `OK` before continuing.
+Run `dpkg --print-architecture` to check which package you need. Download the matching Debian 13 package and `SHA256SUMS` from [GitHub Releases](https://github.com/DickyChant/maliit-fcitx5/releases).
+
+| Architecture | Package |
+| --- | --- |
+| amd64 (64-bit Intel or AMD) | [maliit-fcitx5_0.1.0_amd64.deb](https://github.com/DickyChant/maliit-fcitx5/releases/download/v0.1.0/maliit-fcitx5_0.1.0_amd64.deb) |
+| arm64 (64-bit ARM) | [maliit-fcitx5_0.1.0_arm64.deb](https://github.com/DickyChant/maliit-fcitx5/releases/download/v0.1.0/maliit-fcitx5_0.1.0_arm64.deb) |
+
+Keep [SHA256SUMS](https://github.com/DickyChant/maliit-fcitx5/releases/download/v0.1.0/SHA256SUMS) in the download directory and check that the package reports `OK` before continuing.
 
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS
 ```
 
 ```sh
-sudo apt install ./maliit-fcitx5_0.1.0_arm64.deb
+sudo apt install "./maliit-fcitx5_0.1.0_$(dpkg --print-architecture).deb"
 maliit-fcitx5 install
 ```
 

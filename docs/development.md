@@ -65,4 +65,4 @@ Open the local address printed by Zensical. Stop the server with Ctrl+C. Run `.v
 
 ## Releases
 
-See the [release instructions](https://github.com/DickyChant/maliit-fcitx5/blob/main/packaging/README.md) for building, checking and drafting a release.
+See the [release instructions](https://github.com/DickyChant/maliit-fcitx5/blob/main/packaging/README.md) for building, checking and publishing a preview release.
