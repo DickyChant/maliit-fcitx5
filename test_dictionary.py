@@ -52,7 +52,7 @@ class DictionaryTest(unittest.TestCase):
         self.home = Path(tmp.name)
         self.env = dict(HOME=str(self.home), PATH='/usr/bin:/bin', LANG='C.UTF-8',
                         XDG_RUNTIME_DIR=str(self.home))
-        self.tablet = self.home / '.local/share/tablet-maliit-fcitx5'
+        self.maliit = self.home / '.local/share/tablet-maliit-fcitx5'
         self.words = self.home / 'words.txt'
         self.words.write_text("猫云键盘 mao'yun'jian'pan 0\n")
 
@@ -60,10 +60,17 @@ class DictionaryTest(unittest.TestCase):
         result = subprocess.run([src / 'share-pinyin', *args], env=self.env,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(result.returncode == 0, success, result.stderr)
+        return result.stdout.decode()
+
+    def test_no_saved_dictionaries(self):
+        output = self.share('sync')
+        self.assertIn('No saved regular Fcitx5 dictionary.', output)
+        self.assertIn('No saved Maliit dictionary.', output)
+        self.assertFalse(list(self.home.rglob('*.dict')))
 
     def test_shared(self):
         self.share('install', self.words)
-        for home in (self.home, self.tablet):
+        for home in (self.home, self.maliit):
             query(home, self.env, 'maoyunjianpan', '猫云键盘')
         self.share('remove')
         self.assertFalse(list(self.home.rglob('maliit-fcitx5-*.dict')))
@@ -71,7 +78,7 @@ class DictionaryTest(unittest.TestCase):
     def test_snapshot(self):
         originals = {}
         for home, phrase in [(self.home, "猫云键盘 mao'yun'jian'pan 0"),
-                             (self.tablet, "绿猫键盘 lv'mao'jian'pan 0")]:
+                             (self.maliit, "绿猫键盘 lv'mao'jian'pan 0")]:
             path = home / '.local/share/fcitx5/pinyin/user.dict'
             path.parent.mkdir(parents=True)
             self.words.write_text(phrase + '\n')
@@ -83,7 +90,7 @@ class DictionaryTest(unittest.TestCase):
         for path, original in originals.items():
             self.assertEqual(path.read_bytes(), original)
         self.share('sync')
-        query(self.tablet, self.env, 'maoyunjianpan', '猫云键盘')
+        query(self.maliit, self.env, 'maoyunjianpan', '猫云键盘')
         query(self.home, self.env, 'lvmaojianpan', '绿猫键盘')
 
     def test_refuse_collision(self):

@@ -2,7 +2,7 @@
 
 The release workflow runs when VERSION changes on main or when started manually. It creates an unpublished draft prerelease after the tests pass. Review the draft and assets in GitHub Releases.
 
-For local builds, build on the target Debian 13 architecture with the development packages in the main README plus `dpkg-dev`, `git` and `gzip`. Update VERSION, CHANGELOG.md and versioned install examples in one commit before packaging. From the repository root, build the exact committed tree.
+For local builds, build on the target Debian 13 architecture with the development packages in the [source installation guide](../docs/guide.md#from-source) plus `dpkg-dev`, `git` and `gzip`. Update VERSION, CHANGELOG.md and versioned install examples in one commit before packaging. From the repository root, build the exact committed tree.
 
 ```sh
 ./packaging/release HEAD

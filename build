@@ -9,7 +9,7 @@ qt=$inc/$arch/qt5
 base=/usr/lib/$arch/maliit/keyboard2
 for file in "$base/qml/Keyboard.qml" "$inc/maliit-2/maliit/plugins/abstractinputmethodhost.h" \
             "$sys/usr/lib/qt5/bin/moc" "$qt/QtQml/QQmlEngine"; do
-    [[ -f "$file" ]] || { echo "Missing $file (see Debian dependencies in README.md)" >&2; exit 1; }
+    [[ -f "$file" ]] || { echo "Missing $file (see Debian dependencies in docs/guide.md)" >&2; exit 1; }
 done
 mkdir -p "$out/build"
 cd "$out/build"

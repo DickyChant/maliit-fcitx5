@@ -1,0 +1,14 @@
+/* Show just the keyboard in previews. Open the image for the full desktop. */
+.md-typeset img.keyboard {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1429 / 362;
+  object-fit: cover;
+  object-position: bottom;
+  border-radius: .4rem;
+  box-shadow: 0 0 0 1px var(--md-default-fg-color--lightest);
+}
+
+.md-typeset img.compact {
+  aspect-ratio: 1429 / 276;
+}

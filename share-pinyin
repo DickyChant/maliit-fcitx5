@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Opt-in extra Fcitx5 dictionaries. Never modify either engine's user.dict."""
+"""Share Pinyin words locally between Maliit and your regular Fcitx5 profile."""
 import argparse
 import fcntl
 import os
@@ -9,14 +9,15 @@ import subprocess
 import tempfile
 
 data = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share')
-tablet = data / 'tablet-maliit-fcitx5'
-shared = tablet / 'shared-pinyin'
-desktop_dir = data / 'fcitx5/pinyin'
-tablet_dir = tablet / '.local/share/fcitx5/pinyin'
+# Keep existing profile paths and snapshot names compatible across upgrades.
+maliit = data / 'tablet-maliit-fcitx5'
+shared = maliit / 'shared-pinyin'
+regular_dir = data / 'fcitx5/pinyin'
+maliit_dir = maliit / '.local/share/fcitx5/pinyin'
 
 
 def links():
-    for directory, source in [(desktop_dir, 'tablet'), (tablet_dir, 'desktop')]:
+    for directory, source in [(regular_dir, 'tablet'), (maliit_dir, 'desktop')]:
         for name in ('shared', source):
             yield directory / 'dictionaries' / f'maliit-fcitx5-{name}.dict', shared / (name + '.dict')
 
@@ -59,15 +60,19 @@ def update(args):
             names = ['shared']
             compile_words(args.words, stage / 'shared.dict')
         else:
-            names = ['desktop', 'tablet']
-            for name, directory in zip(names, [desktop_dir, tablet_dir]):
+            profiles = {
+                'desktop': (regular_dir, 'regular Fcitx5'),
+                'tablet': (maliit_dir, 'Maliit'),
+            }
+            names = list(profiles)
+            for name, (directory, label) in profiles.items():
                 source = directory / 'user.dict'
                 if source.is_file():
                     target = stage / (name + '.dict')
                     shutil.copyfile(source, target)
                     convert(target, stage / (name + '.txt'), dump=True)
                 else:
-                    print(f'No saved {name} dictionary. Clearing its shared snapshot.')
+                    print(f'No saved {label} dictionary. Clearing its shared snapshot.')
         for name in names:
             source = shared / (name + '.dict')
             fresh = stage / source.name

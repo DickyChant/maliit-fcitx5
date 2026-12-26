@@ -1,0 +1,53 @@
+[project]
+site_name = "Maliit with Fcitx5"
+site_description = "Use Fcitx5 input methods on the Maliit touch keyboard in KDE Plasma Wayland."
+site_url = "https://dickychant.github.io/maliit-fcitx5/"
+repo_url = "https://github.com/DickyChant/maliit-fcitx5"
+repo_name = "DickyChant/maliit-fcitx5"
+edit_uri = "edit/main/docs/"
+copyright = "GPL-3.0-or-later"
+site_dir = "_site"
+# Preserve guide.html links from earlier releases.
+use_directory_urls = false
+extra_css = ["stylesheets/extra.css"]
+nav = [
+  { "Overview" = "index.md" },
+  { "User guide" = "guide.md" },
+  { "Pinyin dictionaries" = "dictionaries.md" },
+  { "Troubleshooting" = "troubleshooting.md" },
+  { "Development" = "development.md" },
+]
+
+[project.theme]
+font = false
+icon.logo = "material/keyboard"
+icon.repo = "fontawesome/brands/github"
+features = [
+  "navigation.tabs",
+  "navigation.footer",
+  "content.action.edit",
+  "content.code.copy",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "indigo"
+toggle.icon = "material/weather-night"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "indigo"
+toggle.icon = "material/weather-sunny"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+tables = {}
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true
+toc.permalink = true

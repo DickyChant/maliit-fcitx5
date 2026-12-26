@@ -57,7 +57,7 @@ Recommends: fonts-noto-cjk
 Suggests: fcitx5-pinyin, fcitx5-mozc, fcitx5-table, libime-bin
 Description: Fcitx5 conversion engines for the Maliit touch keyboard
  Adds an input method picker, candidate row and kana conversion buttons
- for Plasma Wayland. Run maliit-fcitx5 install as your desktop user.
+ for Plasma Wayland. Run maliit-fcitx5 install as your regular user.
 EOF
 deb=${name}_${version}_${arch}.deb
 dpkg-deb --root-owner-group --build "$root" "$dest/$deb"
