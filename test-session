@@ -6,13 +6,20 @@ case "${1:-}" in
     --nested)
         export TEST_DISPLAY="$DISPLAY"
         unset DISPLAY
-        exec dbus-run-session -- kwin_wayland --x11-display "$TEST_DISPLAY" --width 1429 --height 857 \
+        exec dbus-run-session -- kwin_wayland --x11-display "$TEST_DISPLAY" --width "$VIEW_WIDTH" --height "$VIEW_HEIGHT" \
             --no-lockscreen --no-global-shortcuts --no-kactivities --inputmethod /usr/bin/fcitx5 \
             --exit-with-session "$src/session-client"
         ;;
 esac
 root=$(realpath "$1")
 test -x "$root/launch"
+width=1429
+height=857
+if [[ ${PORTRAIT:-0} == 1 ]]; then
+    [[ -z "${TEST_APPS:-}" ]] || { echo "App tests need landscape" >&2; exit 2; }
+    width=857
+    height=1429
+fi
 work=$(mktemp -d /tmp/maliit-eval-XXXXXX)
 echo "$work"
 mkdir -p "$work/.config/fcitx5" "$work/.local/share/applications"
@@ -23,9 +30,9 @@ print(runpy.run_path(sys.argv[1])['desktop'](sys.argv[2]), end='')
 PYTHON
 printf '[Wayland]\nVirtualKeyboardEnabled=true\nInputMethod=/usr/share/applications/org.fcitx.Fcitx5.desktop\n[Input]\nTabletMode=on\n' > "$work/.config/kwinrc"
 cd "$work"
-env -i TEST_APPS="${TEST_APPS:-}" PATH="$PATH" PYTHONPATH="${PYTHONPATH:-}" HOME="$work" USER="$(id -un)" \
+env -i VIEW_WIDTH="$width" VIEW_HEIGHT="$height" TEST_APPS="${TEST_APPS:-}" PATH="$PATH" PYTHONPATH="${PYTHONPATH:-}" HOME="$work" USER="$(id -un)" \
     XDG_RUNTIME_DIR="$work" XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE LANG=C.UTF-8 \
-    KWIN_IM_SHOW_ALWAYS=1 LIBGL_ALWAYS_SOFTWARE=1 timeout 300 xvfb-run -a -s "-screen 0 1429x857x24" \
+    KWIN_IM_SHOW_ALWAYS=1 LIBGL_ALWAYS_SOFTWARE=1 timeout 300 xvfb-run -a -s "-screen 0 ${width}x${height}x24" \
     "$src/test-session" --nested > "$work/kwin.log" 2>&1 || tail -10 "$work/kwin.log"
 cat "$work/client.log"
 if [[ -n "${TEST_APPS:-}" ]]; then

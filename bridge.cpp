@@ -6,6 +6,7 @@
 #include <QKeyEvent>
 #include <QPointer>
 #include <QProcess>
+#include <QSettings>
 #include <maliit/plugins/abstractinputmethod.h>
 #include <maliit/plugins/abstractinputmethodhost.h>
 
@@ -54,6 +55,14 @@ class FcitxBridge : public QObject {
     }
 
 public:
+    Q_INVOKABLE bool compactSize() const {
+        return QSettings("MaliitFcitx5", "View").value("compact", false).toBool();
+    }
+
+    Q_INVOKABLE void saveSize(bool compact) {
+        QSettings("MaliitFcitx5", "View").setValue("compact", compact);
+    }
+
     Q_INVOKABLE void start(QObject *keyboard) {
         auto im = qobject_cast<MAbstractInputMethod *>(keyboard);
         if (!im || !im->inputMethodHost()) return;

@@ -1,73 +1,119 @@
 import QtQuick 2.12
-import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.12
 import MaliitKeyboard 2.0
 
 Rectangle {
     id: ribbon
-    color: palette.window
-    SystemPalette { id: palette }
+    color: surface.deck
+    readonly property bool composing: !!(suggestions.candidates && suggestions.candidates.length)
+    readonly property bool japanese: method === "mozc"
+    readonly property bool narrow: width < 650
+    readonly property int room: width - (japanese ? 132 : 0)
+    readonly property int tabWidth: width < 490 ? 40 : 54
+
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 6
         anchors.rightMargin: 6
         spacing: 4
-        Repeater {
-            model: ["EN", "拼", "あ"]
-            Button {
-                property string value: ["keyboard-us", "pinyin", "mozc"][index]
-                text: modelData
-                font.pixelSize: 19
-                highlighted: method === value
-                enabled: index === 0 || (backendReady && textLayout)
-                Layout.preferredWidth: 54
-                Layout.fillHeight: true
-                focusPolicy: Qt.NoFocus
-                onClicked: selectMethod(value)
+        Item {
+            Layout.preferredWidth: 3 * ribbon.tabWidth + 8
+            Layout.fillHeight: true
+            Rectangle {
+                anchors.fill: parent
+                anchors.topMargin: 3
+                anchors.bottomMargin: 3
+                radius: 13
+                color: surface.functionKey
+            }
+            Row {
+                anchors.centerIn: parent
+                height: parent.height
+                spacing: 2
+                Repeater {
+                    model: ["EN", "拼", "あ"]
+                    RibbonButton {
+                        property string value: ["keyboard-us", "pinyin", "mozc"][index]
+                        width: ribbon.tabWidth
+                        height: parent.height
+                        text: modelData
+                        pointPixels: 19
+                        Accessible.name: ["English", "拼音", "日本語"][index]
+                        active: method === value
+                        subtle: true
+                        enabled: index === 0 || (backendReady && textLayout)
+                        onClicked: if (!active) selectMethod(value)
+                    }
+                }
             }
         }
-        Button {
+        RibbonButton {
             text: "‹"
+            Accessible.name: "Previous candidates"
+            pointPixels: 28
             visible: !!suggestions.prev
             onClicked: bridge.page(-1)
-            focusPolicy: Qt.NoFocus
-            Layout.preferredWidth: 42
+            Layout.preferredWidth: 44
             Layout.fillHeight: true
         }
         ListView {
+            id: choices
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             Layout.fillHeight: true
             clip: true
             orientation: ListView.Horizontal
+            boundsBehavior: Flickable.StopAtBounds
+            spacing: 4
             model: suggestions.candidates || []
-            delegate: Button {
+            currentIndex: suggestions.selected === undefined ? -1 : suggestions.selected
+            highlightMoveDuration: 0
+            onModelChanged: positionViewAtBeginning()
+            delegate: RibbonButton {
                 text: modelData
-                height: ListView.view.height
-                width: Math.max(56, contentItem.implicitWidth + 28)
-                font.pixelSize: 20
-                font.bold: index === suggestions.selected
-                flat: true
-                focusPolicy: Qt.NoFocus
+                height: choices.height
+                width: Math.max(60, contentItem.implicitWidth + 32)
+                pointPixels: 21
+                tinted: index === (suggestions.selected >= 0 ? suggestions.selected : 0)
+                subtle: true
                 onClicked: bridge.choose(index)
             }
         }
-        Button {
+        RibbonButton {
             text: "›"
+            Accessible.name: "Next candidates"
+            pointPixels: 28
             visible: !!suggestions.next
             onClicked: bridge.page(1)
-            focusPolicy: Qt.NoFocus
-            Layout.preferredWidth: 42
+            Layout.preferredWidth: 44
             Layout.fillHeight: true
+        }
+        RibbonButton {
+            text: compact ? "Larger" : "Compact"
+            pointPixels: 16
+            visible: !ribbon.composing
+            Layout.preferredWidth: 96
+            Layout.fillHeight: true
+            subtle: true
+            onClicked: {
+                compact = !compact
+                bridge.saveSize(compact)
+            }
+        }
+        Rectangle {
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: 24
+            color: surface.edge
+            visible: !ribbon.composing && ribbon.room >= 540
         }
         Repeater {
             model: ["Ctrl+C", "Ctrl+B", "Esc", "Tab", "←", "↑", "↓", "→"]
-            Button {
-                visible: (!suggestions.candidates || !suggestions.candidates.length) && (ribbon.width >= 840 || index >= 2)
+            RibbonButton {
+                visible: !ribbon.composing && ribbon.room >= (index < 2 ? 810 : index < 4 ? 650 : 540)
                 text: modelData
-                font.pixelSize: 17
+                pointPixels: index >= 4 ? 23 : 16
                 Layout.preferredWidth: index < 2 ? 78 : 53
                 Layout.fillHeight: true
-                focusPolicy: Qt.NoFocus
                 onClicked: {
                     if (index < 2) bridge.direct(index === 0 ? 99 : 98, true)
                     else bridge.key([0xff1b, 0xff09, 0xff51, 0xff52, 0xff54, 0xff53][index - 2])
@@ -75,13 +121,13 @@ Rectangle {
             }
         }
         Repeater {
-            model: method === "mozc" ? ["かな", "カナ"] : []
-            Button {
+            model: ribbon.japanese ? ["かな", "カナ"] : []
+            RibbonButton {
                 text: modelData
-                font.pixelSize: 18
-                Layout.preferredWidth: 62
+                pointPixels: 18
+                tinted: true
+                Layout.preferredWidth: ribbon.narrow ? 49 : 62
                 Layout.fillHeight: true
-                focusPolicy: Qt.NoFocus
                 onClicked: bridge.key(0xffc3 + index)
             }
         }

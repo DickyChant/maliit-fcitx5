@@ -6,6 +6,14 @@ Type English, Simplified Chinese and Japanese on the Maliit touch keyboard in KD
 
 ![Pinyin suggestions for nihao in a Qt field](screenshots/pinyin.png)
 
+## Choose a size
+
+Tap **Compact** in the top row to make more room for the app. Tap **Larger** to restore the taller keys. The keyboard remembers this setting across restarts. The size button and shortcuts give way to candidates while choosing a word.
+
+On the 1429 × 857 test display, the large keyboard occupied 362 pixels and the compact keyboard occupied 276 pixels. On the 857 × 1429 portrait display, the heights were 462 and 360 pixels.
+
+[See compact mode](screenshots/compact.png) · [See portrait mode](screenshots/portrait.png)
+
 ## Try it
 
 Select **Maliit with Fcitx5** in Plasma's Virtual Keyboard settings after installing. Tap an editable field with a finger. A mouse click alone may leave the panel hidden.
@@ -65,7 +73,7 @@ The launcher runs the system `maliit-keyboard` with a user-local QML overlay. A 
 
 ## Verification
 
-The following tests use temporary homes. The GUI checks run nested KWin under Xvfb at 1429 × 857 with panel activation forced for simulated clicks. They print a temporary directory containing test screenshots and logs. The optional app tests open disposable profiles, and browser checks use a loopback page. Run on a test machine where starting the listed apps is appropriate.
+The following tests use temporary homes. The GUI checks run nested KWin under Xvfb in landscape or portrait with panel activation forced for simulated clicks. They print a temporary directory containing test screenshots and logs. The optional app tests open disposable profiles, and browser checks use a loopback page. Run on a test machine where starting the listed apps is appropriate.
 
 ```sh
 sudo apt install libime-bin xvfb xauth python3-xlib python3-pyqt6 qt6-wayland
@@ -73,12 +81,14 @@ sudo apt install libime-bin xvfb xauth python3-xlib python3-pyqt6 qt6-wayland
 /usr/bin/python3 -I test_install.py
 /usr/bin/python3 -I test_dictionary.py
 ./test-session out
+PORTRAIT=1 ./test-session out
 # Optional, select the installed apps to check
 TEST_APPS="kitty dolphin firefox brave" ./test-session out
 ```
 
 | Check | Observed in nested KWin |
 | --- | --- |
+| Both orientations | Large and compact layouts, persistent size across restart, switching back to large |
 | Qt 6 text fields | Candidate tap, Backspace, 你好カナかな, English, password bypass, Ctrl+C/B and return to desktop Fcitx5 |
 | Firefox ESR and Brave | 你好カナ in an HTML textarea and literal ASCII in a password field |
 | Kitty | 你好 and raw control bytes for Ctrl+C/B, Esc, Tab and the four arrows |

@@ -1,4 +1,20 @@
 property variant event_handler: dispatcher
+    property bool compact: bridge.compactSize()
+    SystemPalette { id: systemColors }
+    QtObject {
+        id: surface
+        readonly property bool dark: systemColors.window.hslLightness < 0.5
+        readonly property color deck: dark ? "#161d29" : "#dfe6ef"
+        readonly property color keycap: dark ? "#364255" : "#ffffff"
+        readonly property color functionKey: dark ? "#263346" : "#c7d3e2"
+        readonly property color edge: dark ? "#101621" : "#a9b7ca"
+        readonly property color ink: dark ? "#f0f5ff" : "#172944"
+        readonly property color hint: dark ? "#c3cee0" : "#516581"
+        readonly property color accent: "#205ecb"
+        readonly property color pressed: "#164899"
+        readonly property color blueText: dark ? "#bfdbff" : "#1749a3"
+        readonly property color tint: dark ? "#233e65" : "#c3d8ff"
+    }
     property bool backendReady: false
     property string method: "keyboard-us"
     property var suggestions: ({})

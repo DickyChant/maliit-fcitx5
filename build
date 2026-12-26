@@ -27,9 +27,12 @@ done
 test ! -L "$dest/qml/keys"
 mkdir -p "$dest/qml/keys"
 for item in "$base/qml/keys/"*; do
-    if [[ ${item##*/} != SpaceKey.qml ]]; then ln -sfn "$item" "$dest/qml/keys/"; fi
+    case ${item##*/} in
+        CharKey.qml|SpaceKey.qml) continue ;;
+        *) ln -sfn "$item" "$dest/qml/keys/" ;;
+    esac
 done
 /usr/bin/python3 -I "$src/overlay.py" "$base/qml/Keyboard.qml" "$dest/qml/Keyboard.qml"
-install -m644 "$src/WordRibbon.qml" "$dest/qml/"
+install -m644 "$src/WordRibbon.qml" "$src/RibbonButton.qml" "$dest/qml/"
 install -m644 "$src/backend.py" "$src/profile" "$out/"
 install -m755 "$src/launch" "$out/"
