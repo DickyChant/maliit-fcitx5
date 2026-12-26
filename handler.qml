@@ -1,0 +1,75 @@
+property variant event_handler: dispatcher
+    property bool backendReady: false
+    property string method: "keyboard-us"
+    property var suggestions: ({})
+    // Maliit maps terminals to CustomContentType. Hidden fields are checked
+    // on each key and reply in the bridge, independently of this layout hint.
+    property bool textLayout: Keyboard.contentType === 0 || Keyboard.contentType === 5
+    property bool useEngine: backendReady && method !== "keyboard-us" && textLayout
+
+    function resetComposition() {
+        repeatDelete.stop()
+        // The initial show can precede the client's content hints. Check the
+        // current hint again on every key and every reply in the bridge.
+        bridge.reset(useEngine && MaliitGeometry.shown ? method : "keyboard-us")
+    }
+    function selectMethod(name) {
+        method = name
+        resetComposition()
+    }
+    Connections {
+        target: MaliitGeometry
+        function onShownChanged() { fullScreenItem.resetComposition() }
+    }
+    Connections {
+        target: Keyboard
+        function onContentTypeChanged() { fullScreenItem.resetComposition() }
+    }
+    FcitxBridge {
+        id: bridge
+        Component.onCompleted: start(Keyboard)
+        onAvailable: {
+            backendReady = value
+            if (!value) method = "keyboard-us"
+            resetComposition()
+        }
+        onPanel: suggestions = data
+    }
+    Timer {
+        id: repeatDelete
+        interval: 420
+        repeat: true
+        onTriggered: { interval = 70; bridge.key(0xff08) }
+    }
+    QtObject {
+        id: dispatcher
+        property var special: ({"space": 32, "return": 0xff0d, "left": 0xff51,
+                                "up": 0xff52, "right": 0xff53, "down": 0xff54})
+        function onKeyPressed(label, action) {
+            if (useEngine && !bridge.allowed()) selectMethod("keyboard-us")
+            if (action === "backspace" && useEngine && bridge.allowed()) {
+                bridge.key(0xff08)
+                repeatDelete.interval = 420
+                repeatDelete.restart()
+            } else {
+                MaliitEventHandler.onKeyPressed(label, action || "")
+            }
+        }
+        function onKeyReleased(label, action) {
+            if (action === "backspace" && repeatDelete.running) {
+                repeatDelete.stop()
+                return
+            }
+            if (useEngine && bridge.allowed()) {
+                if (special[action] !== undefined) {
+                    bridge.key(special[action])
+                    return
+                }
+                if (!action && label.length === 1 && label.charCodeAt(0) < 127) {
+                    bridge.key(label.charCodeAt(0))
+                    return
+                }
+            }
+            MaliitEventHandler.onKeyReleased(label, action || "")
+        }
+    }

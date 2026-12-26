@@ -1,0 +1,105 @@
+#!/usr/bin/python3 -I
+"""Opt-in extra Fcitx5 dictionaries. Never modify either engine's user.dict."""
+import argparse
+import fcntl
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+data = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share')
+tablet = data / 'tablet-maliit-fcitx5'
+shared = tablet / 'shared-pinyin'
+desktop_dir = data / 'fcitx5/pinyin'
+tablet_dir = tablet / '.local/share/fcitx5/pinyin'
+
+
+def links():
+    for directory, source in [(desktop_dir, 'tablet'), (tablet_dir, 'desktop')]:
+        for name in ('shared', source):
+            yield directory / 'dictionaries' / f'maliit-fcitx5-{name}.dict', shared / (name + '.dict')
+
+
+def validate_links():
+    for path, source in links():
+        if os.path.lexists(path) and (not path.is_symlink() or path.readlink() != source):
+            raise SystemExit(f'Refusing to change an unrelated dictionary: {path}')
+
+
+def compile_words(source, target):
+    # libime may silently drop malformed input. Verify the parsed entries too.
+    rows = [line.split() for line in source.read_text(encoding='utf-8').splitlines() if line.strip()]
+    if not rows or any(len(row) != 3 or row[2] != '0' for row in rows):
+        raise SystemExit("Expected UTF-8 lines like 猫云键盘 mao'yun'jian'pan 0")
+    convert(source, target)
+    check = target.with_suffix('.txt')
+    convert(target, check, dump=True)
+    if sorted(rows) != sorted(line.split() for line in check.read_text().splitlines()):
+        raise SystemExit('Dictionary round-trip failed. Check spellings and duplicate entries.')
+
+
+def convert(source, target, dump=False):
+    command = ['libime_pinyindict'] + (['-d'] if dump else []) + [source, target]
+    if subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        raise SystemExit('Cannot convert dictionary. Check libime version and input format.')
+
+
+def update(args):
+    validate_links()
+    if args.command == 'remove':
+        for path, source in links():
+            if path.is_symlink():
+                path.unlink()
+            source.unlink(missing_ok=True)
+        return
+    with tempfile.TemporaryDirectory(dir=shared) as tmp:
+        stage = Path(tmp)
+        if args.command == 'install':
+            names = ['shared']
+            compile_words(args.words, stage / 'shared.dict')
+        else:
+            names = ['desktop', 'tablet']
+            for name, directory in zip(names, [desktop_dir, tablet_dir]):
+                source = directory / 'user.dict'
+                if source.is_file():
+                    target = stage / (name + '.dict')
+                    shutil.copyfile(source, target)
+                    convert(target, stage / (name + '.txt'), dump=True)
+                else:
+                    print(f'No saved {name} dictionary. Clearing its shared snapshot.')
+        for name in names:
+            source = shared / (name + '.dict')
+            fresh = stage / source.name
+            if fresh.exists():
+                fresh.replace(source)
+            else:
+                source.unlink(missing_ok=True)
+        for path, source in links():
+            if source.stem in names:
+                if not source.exists():
+                    path.unlink(missing_ok=True)
+                elif not path.is_symlink():
+                    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    path.symlink_to(source)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    commands.add_parser('install', help='share a curated word list').add_argument('words', type=Path)
+    commands.add_parser('sync', help='snapshot saved learned words in both directions')
+    commands.add_parser('remove', help='unlink all shared dictionaries and delete snapshots')
+    args = parser.parse_args()
+    if not data.is_absolute() or shared.is_symlink():
+        raise SystemExit('Expected an absolute data directory and a private storage directory.')
+    os.umask(0o077)
+    shared.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (shared / '.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        update(args)
+    print('Changes take effect when each Fcitx5 instance next starts.')
+
+
+if __name__ == '__main__':
+    main()

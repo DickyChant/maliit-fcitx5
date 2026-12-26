@@ -1,0 +1,3 @@
+#!/bin/sh
+export QT_QPA_PLATFORM=wayland
+exec /usr/bin/python3 -u "$(dirname "$0")/session_client.py" > "$HOME/client.log" 2>&1

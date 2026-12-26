@@ -1,0 +1,115 @@
+#!/usr/bin/python3 -I
+"""Install the keyboard for one user. KWin selection is a separate user action."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+SOURCE = Path(__file__).resolve().parent
+NAME = 'tablet-maliit-fcitx5'
+DATA = Path(os.getenv('XDG_DATA_HOME') or Path.home() / '.local/share')
+ROOT = Path.home() / '.local/libexec' / NAME
+ENTRY = DATA / 'applications' / (NAME + '.desktop')
+MANIFEST = '.maliit-fcitx5.json'
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def desktop(launch):
+    # Quote the path for Desktop Entry Exec, which is not a shell command.
+    require(not any(c in str(launch) for c in '\r\n"\\`$%'), 'Unsupported installation path')
+    return (SOURCE / 'desktop.in').read_text().replace('@LAUNCH@', f'"{launch}"')
+
+
+def digest(path):
+    if path.is_symlink():
+        return 'link:' + os.readlink(path)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def inventory(root, entry):
+    result = {'desktop': digest(entry)}
+    for item in root.rglob('*'):
+        if item.is_symlink() or not item.is_dir():
+            if item != root / MANIFEST:
+                result[str(item.relative_to(root))] = digest(item)
+    return result
+
+
+def check_install():
+    manifest = ROOT / MANIFEST
+    require(not ROOT.is_symlink() and manifest.is_file() and not manifest.is_symlink()
+            and ENTRY.is_file() and not ENTRY.is_symlink(),
+            'Missing or unmanaged installation. Leaving existing files intact.')
+    require(json.loads(manifest.read_text()) == inventory(ROOT, ENTRY),
+            'Installation was modified. Leaving existing files intact.')
+
+
+def install(upgrade):
+    if upgrade:
+        check_install()
+    else:
+        require(not any(os.path.lexists(p) for p in (ROOT, ENTRY)),
+                'Already installed or path occupied. Use upgrade for a managed installation.')
+    text = desktop(ROOT / 'launch')
+    for path in ('/usr/bin/maliit-keyboard', '/usr/bin/fcitx5', '/usr/bin/dbus-run-session',
+                 '/usr/share/fcitx5/inputmethod/mozc.conf', '/usr/share/fcitx5/inputmethod/pinyin.conf'):
+        require(Path(path).is_file(), 'Missing ' + path)
+    subprocess.run(['/usr/bin/python3', '-I', '-c', 'import dbus; from gi.repository import GLib'],
+                   check=True)
+    ROOT.parent.mkdir(parents=True, exist_ok=True)
+    ENTRY.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ROOT.parent) as work, \
+            tempfile.TemporaryDirectory(dir=ENTRY.parent) as staging:
+        new = Path(work) / 'new'
+        old = Path(work) / 'old'
+        entry = Path(staging) / ENTRY.name
+        entry.write_text(text)
+        subprocess.run(['desktop-file-validate', entry], check=True)
+        subprocess.run([SOURCE / 'build', new], check=True)
+        shutil.rmtree(new / 'build')
+        (new / MANIFEST).write_text(json.dumps(inventory(new, entry), sort_keys=True))
+        if upgrade:
+            ROOT.rename(old)
+        try:
+            new.rename(ROOT)
+            if upgrade:
+                entry.replace(ENTRY)
+            else:
+                os.link(entry, ENTRY)
+        except BaseException:
+            if not new.exists():
+                ROOT.rename(new)
+            if upgrade:
+                old.rename(ROOT)
+            raise
+    print('Select Maliit with Fcitx5 in Plasma’s Virtual Keyboard settings.')
+    print(ENTRY)
+
+
+def uninstall():
+    check_install()
+    selected = subprocess.check_output(['kreadconfig6', '--file', 'kwinrc', '--group',
+                                       'Wayland', '--key', 'InputMethod'], text=True).strip()
+    require(selected not in (str(ENTRY), ENTRY.name), 'Select a different virtual keyboard first.')
+    ENTRY.unlink()
+    shutil.rmtree(ROOT)
+    print('Removed keyboard. Private profile retained at', DATA / NAME)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['install', 'upgrade', 'uninstall'])
+    args = parser.parse_args()
+    require(DATA.is_absolute(), 'XDG_DATA_HOME must be an absolute path.')
+    if args.action == 'uninstall':
+        uninstall()
+    else:
+        install(args.action == 'upgrade')
